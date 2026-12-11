@@ -1,0 +1,40 @@
+{
+  "name": "@goboldlyforward/chatterbox",
+  "version": "0.1.0",
+  "description": "A speak-to-text button that lives inside any textarea or rich text editor. Countdown, level bars, cursor-aware insertion, Undo and Show my exact words. Bring any speech engine, or use the browser's own.",
+  "main": "chatterbox.js",
+  "style": "chatterbox.css",
+  "files": [
+    "chatterbox.js",
+    "chatterbox.css",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GoBoldlyForward/chatterbox.git"
+  },
+  "keywords": [
+    "speech-to-text",
+    "dictation",
+    "voice-input",
+    "microphone",
+    "textarea",
+    "trix",
+    "web-speech-api",
+    "vanilla-js"
+  ],
+  "author": "Go Boldly Forward",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/GoBoldlyForward/chatterbox/issues"
+  },
+  "homepage": "https://goboldlyforward.github.io/chatterbox/"
+}
