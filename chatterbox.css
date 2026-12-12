@@ -1,0 +1,339 @@
+/*! chatterbox.css v0.1.0 | MIT | Go Boldly Forward */
+
+/* --chatterbox-inset is how far the field's text sits from its edge; the script measures it. */
+.chatterbox-field {
+  --chatterbox-accent: #188aec;
+  --chatterbox-accent-deep: color-mix(in srgb, var(--chatterbox-accent) 78%, #000);
+  --chatterbox-ink: #0d1b3e;
+  --chatterbox-bg: #fff;
+  --chatterbox-muted: #55607a;
+  --chatterbox-danger: #b42318;
+  --chatterbox-inset: 14px;
+  --chatterbox-h: 40px;
+  --chatterbox-glyph: 28px;
+  --chatterbox-font: 14px;
+  position: relative;
+}
+.chatterbox-field[data-chatterbox-size="sm"] { --chatterbox-h: 32px; --chatterbox-glyph: 22px; --chatterbox-font: 13px; }
+.chatterbox-field[data-chatterbox-size="lg"] { --chatterbox-h: 48px; --chatterbox-glyph: 34px; --chatterbox-font: 15px; }
+
+.chatterbox-field--inside-left .chatterbox-target,
+.chatterbox-field--inside-right .chatterbox-target {
+  padding-bottom: calc(var(--chatterbox-inset) + var(--chatterbox-h, 40px) + 12px) !important;
+}
+
+.chatterbox-field[data-chatterbox="countdown"] .chatterbox-target,
+.chatterbox-field[data-chatterbox="listening"] .chatterbox-target {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--chatterbox-accent) 55%, transparent);
+}
+
+.chatterbox {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chatterbox-field--below > .chatterbox {
+  position: relative;
+  margin-top: 10px;
+}
+
+.chatterbox-mic {
+  position: relative;
+  height: var(--chatterbox-h);
+  padding: 0 calc(var(--chatterbox-h) * 0.4) 0 calc((var(--chatterbox-h) - var(--chatterbox-glyph)) / 2);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid color-mix(in srgb, var(--chatterbox-accent) 40%, transparent);
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: var(--chatterbox-font);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--chatterbox-ink);
+  background: var(--chatterbox-bg);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--chatterbox-ink) 10%, transparent);
+  cursor: pointer;
+  isolation: isolate;
+  transition: opacity 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.chatterbox-mic:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--chatterbox-accent) 45%, transparent);
+  outline-offset: 3px;
+}
+.chatterbox-mic:disabled {
+  cursor: default;
+  color: color-mix(in srgb, var(--chatterbox-ink) 62%, transparent);
+}
+
+/* Icon look: a round button, words only while listening. */
+.chatterbox[data-look="icon"] .chatterbox-mic {
+  padding: 0 calc((var(--chatterbox-h) - var(--chatterbox-glyph)) / 2);
+  min-width: var(--chatterbox-h);
+  justify-content: center;
+}
+.chatterbox[data-look="icon"]:not([data-state="listening"]) .chatterbox-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.chatterbox[data-look="icon"][data-state="listening"] .chatterbox-mic {
+  padding-right: calc(var(--chatterbox-h) * 0.4);
+}
+
+/* While it waits to be tapped, the shadow swells and settles and rings spread from the mic. */
+.chatterbox[data-state="idle"] .chatterbox-mic:not(:disabled):hover,
+.chatterbox[data-state="done"] .chatterbox-mic:not(:disabled):hover {
+  border-color: var(--chatterbox-accent);
+  background: color-mix(in srgb, var(--chatterbox-accent) 6%, var(--chatterbox-bg));
+}
+.chatterbox:is([data-state="idle"], [data-state="done"]):is([data-attract="glow"], [data-attract="both"]) .chatterbox-mic:not(:disabled) {
+  animation: chatterbox-glow 2.4s ease-in-out infinite alternate;
+}
+.chatterbox:is([data-state="idle"], [data-state="done"]):is([data-attract="rings"], [data-attract="both"]) .chatterbox-mic:not(:disabled) .chatterbox-glyph::before,
+.chatterbox:is([data-state="idle"], [data-state="done"]):is([data-attract="rings"], [data-attract="both"]) .chatterbox-mic:not(:disabled) .chatterbox-glyph::after {
+  animation: chatterbox-ring 2.4s ease-out infinite;
+}
+.chatterbox:is([data-state="idle"], [data-state="done"]) .chatterbox-mic:not(:disabled) .chatterbox-glyph::after {
+  animation-delay: 1.2s;
+}
+.chatterbox:is([data-state="idle"], [data-state="done"]) .chatterbox-mic:disabled {
+  opacity: 0.5;
+}
+
+@keyframes chatterbox-glow {
+  from { box-shadow: 0 2px 8px color-mix(in srgb, var(--chatterbox-ink) 10%, transparent), 0 0 0 0 transparent; }
+  to   { box-shadow: 0 8px 22px color-mix(in srgb, var(--chatterbox-accent) 34%, transparent), 0 0 0 4px color-mix(in srgb, var(--chatterbox-accent) 12%, transparent); }
+}
+@keyframes chatterbox-ring {
+  0%        { transform: scale(1); opacity: 0.5; }
+  70%, 100% { transform: scale(1.9); opacity: 0; }
+}
+
+.chatterbox-glyph {
+  position: relative;
+  flex: none;
+  width: var(--chatterbox-glyph);
+  height: var(--chatterbox-glyph);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--chatterbox-accent) 85%, #fff), var(--chatterbox-accent-deep));
+}
+.chatterbox-glyph::before,
+.chatterbox-glyph::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--chatterbox-accent);
+  opacity: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.chatterbox-icon-mic  { width: 57%; height: 57%; }
+.chatterbox-icon-stop { display: none; width: 43%; height: 43%; }
+
+.chatterbox-count {
+  display: none;
+  font-size: calc(var(--chatterbox-glyph) * 0.54);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.chatterbox-status {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.chatterbox-status span {
+  margin-left: 5px;
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+.chatterbox-bars {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  height: 16px;
+}
+.chatterbox-bars i {
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleY(0.2);
+  transition: transform 80ms linear;
+}
+
+.chatterbox[data-state="countdown"] .chatterbox-icon-mic { display: none; }
+.chatterbox[data-state="countdown"] .chatterbox-count {
+  display: block;
+  animation: chatterbox-tick var(--chatterbox-tick, 800ms) ease both;
+}
+@keyframes chatterbox-tick {
+  0%   { opacity: 0; transform: scale(1.5); }
+  25%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0.85; transform: scale(0.92); }
+}
+
+.chatterbox[data-state="listening"] .chatterbox-mic {
+  border-color: transparent;
+  color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--chatterbox-ink) 70%, #4a6cf0), var(--chatterbox-ink));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--chatterbox-ink) 30%, transparent);
+}
+.chatterbox[data-state="listening"] .chatterbox-glyph { background: rgba(255, 255, 255, 0.18); }
+.chatterbox[data-state="listening"] .chatterbox-icon-mic { display: none; }
+.chatterbox[data-state="listening"] .chatterbox-icon-stop { display: block; }
+.chatterbox[data-state="listening"] .chatterbox-bars { display: inline-flex; }
+
+/* Waiting on the microphone or on the text: a spinner takes the mic's place. */
+.chatterbox:is([data-state="starting"], [data-state="thinking"]) .chatterbox-glyph { display: none; }
+.chatterbox:is([data-state="starting"], [data-state="thinking"]) .chatterbox-mic::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  margin: 0 4px 0 2px;
+  border: 2px solid color-mix(in srgb, var(--chatterbox-accent) 25%, transparent);
+  border-top-color: var(--chatterbox-accent);
+  border-radius: 50%;
+  animation: chatterbox-spin 0.7s linear infinite;
+}
+@keyframes chatterbox-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chatterbox-mic,
+  .chatterbox-glyph::before,
+  .chatterbox-glyph::after {
+    animation: none !important;
+  }
+}
+
+/* The line under a field after something was said into it. */
+.chatterbox-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 8px 2px 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--chatterbox-muted, #55607a);
+}
+.chatterbox-note[hidden] { display: none; }
+.chatterbox-note.is-error { color: var(--chatterbox-danger, #b42318); }
+.chatterbox-note.is-live { font-style: italic; }
+
+.chatterbox-note-link {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--chatterbox-accent-deep, #1274c9);
+  background: none;
+  cursor: pointer;
+}
+.chatterbox-note-link:hover { text-decoration: underline; }
+
+/* Settings menu beside the mic. */
+.chatterbox-more {
+  width: calc(var(--chatterbox-h) * 0.8);
+  height: calc(var(--chatterbox-h) * 0.8);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--chatterbox-ink) 14%, transparent);
+  border-radius: 50%;
+  color: var(--chatterbox-muted);
+  background: var(--chatterbox-bg);
+  cursor: pointer;
+}
+.chatterbox-more svg { width: 55%; height: 55%; }
+.chatterbox-more:hover,
+.chatterbox-more[aria-expanded="true"] {
+  color: var(--chatterbox-accent-deep);
+  border-color: var(--chatterbox-accent);
+}
+.chatterbox:not([data-state="idle"]):not([data-state="done"]) .chatterbox-more { display: none; }
+
+.chatterbox-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: 250px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--chatterbox-ink) 12%, transparent);
+  border-radius: 12px;
+  background: var(--chatterbox-bg);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--chatterbox-ink) 18%, transparent);
+  font-size: 13.5px;
+  color: var(--chatterbox-ink);
+  text-align: left;
+}
+.chatterbox-field--inside-right .chatterbox-menu { left: auto; right: 0; }
+.chatterbox-field--below .chatterbox-menu { bottom: auto; top: calc(100% + 8px); }
+
+.chatterbox-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+}
+.chatterbox-menu-row + .chatterbox-menu-row { border-top: 1px solid color-mix(in srgb, var(--chatterbox-ink) 8%, transparent); }
+.chatterbox-menu-label { font-weight: 600; }
+.chatterbox-menu-label small {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--chatterbox-muted);
+}
+.chatterbox-menu-toggle { cursor: pointer; }
+.chatterbox-menu-toggle input { accent-color: var(--chatterbox-accent); width: 16px; height: 16px; }
+.chatterbox-menu select {
+  font: inherit;
+  padding: 3px 6px;
+  border: 1px solid color-mix(in srgb, var(--chatterbox-ink) 20%, transparent);
+  border-radius: 6px;
+  background: var(--chatterbox-bg);
+  color: inherit;
+}
+
+.chatterbox-seg {
+  display: inline-flex;
+  border: 1px solid color-mix(in srgb, var(--chatterbox-ink) 16%, transparent);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.chatterbox-seg button {
+  padding: 4px 9px;
+  white-space: nowrap;
+  border: 0;
+  font: inherit;
+  font-size: 12.5px;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+.chatterbox-seg button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--chatterbox-accent);
+}

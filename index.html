@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://rsms.me; img-src 'self' data: blob: https:; font-src 'self' data: https://rsms.me; connect-src 'self';">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+  <title>chatterbox.js: a speak-to-text button for any text field</title>
+  <meta name="description" content="A drop-in mic button for textareas and rich text editors. Countdown, level bars, cursor-aware insertion, Undo and Show my exact words. Bring any speech-to-text engine, or use the browser's own.">
+  <meta name="keywords" content="speech to text javascript, dictation button, voice input textarea, mic button plugin, speech recognition ui, voice typing widget, trix dictation, web speech api ui">
+  <meta name="author" content="Go Boldly Forward">
+  <link rel="canonical" href="https://goboldlyforward.github.io/chatterbox/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="chatterbox.js: a speak-to-text button for any text field">
+  <meta property="og:description" content="Tap the mic, talk, and your words land where the cursor is. Bring any speech engine.">
+  <meta property="og:url" content="https://goboldlyforward.github.io/chatterbox/">
+  <meta property="og:site_name" content="Go Boldly Forward Plugins">
+  <meta name="twitter:card" content="summary">
+
+  <link rel="preconnect" href="https://rsms.me/">
+  <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+
+  <link rel="stylesheet" href="chatterbox.css">
+  <link rel="stylesheet" href="demo.css">
+
+  <style>
+    :root {
+      --gbf-accent:      #188aec;
+      --gbf-accent-soft: rgba(24, 138, 236, 0.10);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) { --gbf-accent: #4aa8f5; --gbf-accent-soft: rgba(74, 168, 245, 0.16); }
+    }
+    :root[data-theme="dark"] { --gbf-accent: #4aa8f5; --gbf-accent-soft: rgba(74, 168, 245, 0.16); }
+
+    .hero { display: flex; align-items: center; gap: clamp(2rem, 4vw, 3.5rem); }
+    .hero__copy { flex: 1 1 auto; min-width: 0; }
+    .hero__copy .gbf-title { font-size: clamp(2.5rem, 4.8vw, 3.75rem); }
+    .hero__toy { flex: 0 0 clamp(300px, 38vw, 460px); min-width: 0; }
+    @media (max-width: 799px) {
+      .hero { flex-direction: column; align-items: stretch; gap: 2.5rem; }
+      .hero__toy { flex-basis: auto; }
+    }
+
+    .demo-field {
+      display: block;
+      width: 100%;
+      min-height: 190px;
+      box-sizing: border-box;
+      padding: 14px 16px;
+      border: 1px solid #d5dbe6;
+      border-radius: 12px;
+      font: 15px/1.55 var(--gbf-font-sans);
+      color: #0d1b3e;
+      background: #fff;
+      resize: vertical;
+    }
+    .demo-field:focus { outline: 2px solid var(--gbf-accent); outline-offset: 1px; }
+    .demo-label {
+      display: block;
+      margin-bottom: 0.45rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--gbf-fg);
+    }
+    .demo-engine {
+      margin: 0.6rem 0 0;
+      font-size: 0.8rem;
+      color: var(--gbf-fg-muted);
+    }
+
+    .gbf-section h3 {
+      font-family: var(--gbf-font-sans);
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 2.5rem 0 0.75rem;
+    }
+    .gbf-section :not(pre) > code {
+      background: var(--gbf-bg-code);
+      border: 1px solid var(--gbf-border);
+      padding: 0.05rem 0.4rem;
+      border-radius: 4px;
+      font: 0.875em var(--gbf-font-mono);
+    }
+
+    /* Playground */
+    .play-stage { min-width: 0; }
+    .play-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+    .controls {
+      background: var(--gbf-bg-elevated);
+      border: 1px solid var(--gbf-border);
+      border-radius: var(--gbf-radius);
+      padding: 1.125rem 1.25rem 0.75rem;
+    }
+    .controls h3 {
+      font-size: 0.75rem !important;
+      font-weight: 700;
+      letter-spacing: 0.12em !important;
+      text-transform: uppercase;
+      color: var(--gbf-fg-muted);
+      margin: 0.5rem 0 0.875rem !important;
+    }
+    .controls h3:first-child { margin-top: 0 !important; }
+    .control { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.875rem; }
+    .control__label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--gbf-fg);
+    }
+    .control__value { font: 0.78rem var(--gbf-font-mono); color: var(--gbf-fg-muted); }
+    .control input[type="text"] {
+      font: inherit;
+      font-size: 0.875rem;
+      padding: 0.45rem 0.6rem;
+      border: 1px solid var(--gbf-border-strong);
+      border-radius: 8px;
+      background: var(--gbf-bg);
+      color: var(--gbf-fg);
+    }
+
+    .seg { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .seg button {
+      appearance: none;
+      border: 1px solid var(--gbf-border-strong);
+      background: var(--gbf-bg);
+      color: var(--gbf-fg);
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg button[aria-pressed="true"] {
+      background: var(--gbf-accent-soft);
+      border-color: var(--gbf-accent);
+      color: var(--gbf-accent);
+    }
+
+    .swatches { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .swatch {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--gbf-border-strong);
+      cursor: pointer;
+      padding: 0;
+    }
+    .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--gbf-bg), 0 0 0 4px var(--gbf-accent); }
+
+    .toggle { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.4rem 0; }
+    .toggle__label { font-size: 0.875rem; font-weight: 600; color: var(--gbf-fg); }
+    .toggle__hint  { display: block; font-size: 0.78rem; color: var(--gbf-fg-muted); margin-top: 2px; }
+    .switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch__slider { position: absolute; inset: 0; background: var(--gbf-border-strong); border-radius: 999px; cursor: pointer; transition: background 0.18s; }
+    .switch__slider::before {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+      background: var(--gbf-bg); border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.35); transition: transform 0.18s;
+    }
+    .switch input:checked + .switch__slider { background: var(--gbf-accent); }
+    .switch input:checked + .switch__slider::before { transform: translateX(18px); }
+    .switch input:focus-visible + .switch__slider { outline: 2px solid var(--gbf-accent); outline-offset: 2px; }
+
+    input[type="range"].gbf-range { width: 100%; accent-color: var(--gbf-accent); }
+
+    .codecard {
+      background: var(--gbf-bg-code);
+      border: 1px solid var(--gbf-border);
+      border-radius: var(--gbf-radius);
+      overflow: hidden;
+    }
+    .codecard__header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.5rem 0.875rem;
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--gbf-fg-muted);
+      background: var(--gbf-bg-elevated);
+      border-bottom: 1px solid var(--gbf-border);
+    }
+    .codecard__copy {
+      appearance: none;
+      border: 1px solid var(--gbf-border-strong);
+      background: var(--gbf-bg);
+      color: var(--gbf-fg);
+      font: 600 0.7rem var(--gbf-font-sans);
+      letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 0.3rem 0.6rem; border-radius: 4px; cursor: pointer;
+    }
+    .codecard__copy[data-state="copied"] { color: var(--gbf-accent-fg); background: var(--gbf-accent); border-color: var(--gbf-accent); }
+    .codecard pre { margin: 0; padding: 1rem 1.125rem; font: 0.8125rem/1.65 var(--gbf-font-mono); color: var(--gbf-fg); overflow-x: auto; white-space: pre; }
+    .codecard .tk-str  { color: #16a34a; }
+    .codecard .tk-num  { color: #2563eb; }
+    .codecard .tk-bool { color: #d97706; font-weight: 600; }
+    :root[data-theme="dark"] .codecard .tk-str  { color: #4ade80; }
+    :root[data-theme="dark"] .codecard .tk-num  { color: #60a5fa; }
+    :root[data-theme="dark"] .codecard .tk-bool { color: #fbbf24; }
+
+    .play-help { margin-top: 1.25rem; color: var(--gbf-fg-muted); font-size: 0.92rem; max-width: 64ch; }
+
+    .gbf-table { width: 100%; border-collapse: collapse; margin: 0.5rem 0 1.25rem; font-size: 0.9375rem; }
+    .gbf-table th, .gbf-table td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--gbf-border); vertical-align: top; }
+    .gbf-table th { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gbf-fg-muted); }
+    .gbf-table td code { background: var(--gbf-bg-code); border: 1px solid var(--gbf-border); padding: 0.05rem 0.4rem; border-radius: 4px; font: 0.85em var(--gbf-font-mono); }
+  </style>
+</head>
+<body>
+  <button class="gbf-theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false">
+    <span class="gbf-theme-toggle__icon" aria-hidden="true">☾</span>
+  </button>
+
+  <header class="gbf-header">
+    <div class="gbf-container hero">
+      <div class="hero__copy">
+        <p class="gbf-eyebrow">Plugin</p>
+        <h1 class="gbf-title">chatterbox<span class="gbf-title__accent">.js</span></h1>
+        <p class="gbf-tagline">A speak-to-text button that lives inside any text field. Tap the mic, wait for the countdown, talk. Your words land where the cursor is, tidied up, with Undo one tap away. Bring any speech engine, or use the one built into the browser.</p>
+        <code class="gbf-install">npm install @goboldlyforward/chatterbox</code>
+        <nav class="gbf-nav">
+          <a href="https://github.com/GoBoldlyForward/chatterbox">GitHub</a>
+          <a href="https://www.npmjs.com/package/@goboldlyforward/chatterbox">npm</a>
+          <a href="#install">Docs</a>
+          <a href="#engines">Engines</a>
+        </nav>
+      </div>
+      <div class="hero__toy">
+        <label class="demo-label" for="hero-field">Share an update</label>
+        <textarea id="hero-field" class="demo-field" placeholder="Type here, or tap the mic and talk."></textarea>
+        <p class="demo-engine" id="hero-engine"></p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+  <section class="gbf-section">
+    <div class="gbf-container">
+      <p class="gbf-eyebrow gbf-eyebrow--accent">Playground</p>
+      <h2 class="gbf-section__title">Tune every setting</h2>
+      <p class="gbf-section__lede">Change anything on the right and the field rebuilds with it. The code block shows the exact options. <b>Demo script</b> plays back a sample so you can see the clean-up without talking.</p>
+
+      <div class="gbf-stage gbf-stage--split">
+        <div class="play-stage">
+          <label class="demo-label" for="play-field">Your story</label>
+          <textarea id="play-field" class="demo-field" style="min-height: 260px" placeholder="Tap the mic to try it."></textarea>
+        </div>
+
+        <div class="play-side">
+          <div class="controls">
+            <h3>Engine</h3>
+            <div class="control">
+              <div class="seg" data-option="engine">
+                <button type="button" data-value="demo">Demo script</button>
+                <button type="button" data-value="browser" id="engine-browser">Your browser</button>
+              </div>
+            </div>
+
+            <h3>Button</h3>
+            <div class="control">
+              <label class="control__label" for="ctrl-label"><span>Label</span></label>
+              <input type="text" id="ctrl-label" value="Speak to Text">
+              <div class="seg" id="label-presets">
+                <button type="button">Speak to Text</button>
+                <button type="button">Say it out loud</button>
+                <button type="button">Tap to Speak</button>
+              </div>
+            </div>
+            <div class="control">
+              <div class="control__label"><span>Look</span></div>
+              <div class="seg" data-option="look">
+                <button type="button" data-value="pill">Pill</button>
+                <button type="button" data-value="icon">Icon only</button>
+              </div>
+            </div>
+            <div class="control">
+              <div class="control__label"><span>Size</span></div>
+              <div class="seg" data-option="size">
+                <button type="button" data-value="sm">Small</button>
+                <button type="button" data-value="md">Medium</button>
+                <button type="button" data-value="lg">Large</button>
+              </div>
+            </div>
+            <div class="control">
+              <div class="control__label"><span>Position</span></div>
+              <div class="seg" data-option="position">
+                <button type="button" data-value="inside-left">Inside left</button>
+                <button type="button" data-value="inside-right">Inside right</button>
+                <button type="button" data-value="below">Below</button>
+              </div>
+            </div>
+            <div class="control">
+              <div class="control__label"><span>Accent</span><span class="control__value" id="val-accent">#188aec</span></div>
+              <div class="swatches" id="ctrl-accent">
+                <button type="button" class="swatch" data-color="#188aec" style="background:#188aec" title="Blue"></button>
+                <button type="button" class="swatch" data-color="#7c3aed" style="background:#7c3aed" title="Violet"></button>
+                <button type="button" class="swatch" data-color="#e11d48" style="background:#e11d48" title="Rose"></button>
+                <button type="button" class="swatch" data-color="#ea580c" style="background:#ea580c" title="Orange"></button>
+                <button type="button" class="swatch" data-color="#16a34a" style="background:#16a34a" title="Green"></button>
+                <button type="button" class="swatch" data-color="#0f172a" style="background:#0f172a" title="Ink"></button>
+              </div>
+            </div>
+            <div class="control">
+              <div class="control__label"><span>Idle animation</span></div>
+              <div class="seg" data-option="attract">
+                <button type="button" data-value="both">Glow + rings</button>
+                <button type="button" data-value="glow">Glow</button>
+                <button type="button" data-value="rings">Rings</button>
+                <button type="button" data-value="none">None</button>
+              </div>
+            </div>
+
+            <h3>Recording</h3>
+            <div class="control">
+              <label class="control__label" for="ctrl-countdown"><span>Countdown</span><span class="control__value" id="val-countdown">3 s</span></label>
+              <input type="range" id="ctrl-countdown" class="gbf-range" min="0" max="5" step="1" value="3">
+            </div>
+            <div class="control">
+              <label class="control__label" for="ctrl-max"><span>Longest recording</span><span class="control__value" id="val-max">3:00</span></label>
+              <input type="range" id="ctrl-max" class="gbf-range" min="15" max="600" step="15" value="180">
+            </div>
+            <label class="toggle"><span><span class="toggle__label">Level bars</span><span class="toggle__hint">Bars move with the voice while listening</span></span>
+              <span class="switch"><input type="checkbox" data-option="meter"><span class="switch__slider"></span></span></label>
+            <label class="toggle"><span><span class="toggle__label">Live preview</span><span class="toggle__hint">Words appear under the field as they're heard</span></span>
+              <span class="switch"><input type="checkbox" data-option="livePreview"><span class="switch__slider"></span></span></label>
+
+            <h3>Text</h3>
+            <div class="control">
+              <div class="control__label"><span>Where it goes</span></div>
+              <div class="seg" data-option="insert">
+                <button type="button" data-value="cursor">At the cursor</button>
+                <button type="button" data-value="end">At the end</button>
+                <button type="button" data-value="replace">Replace all</button>
+              </div>
+            </div>
+            <div class="control">
+              <div class="control__label"><span>What goes in</span></div>
+              <div class="seg" data-option="output">
+                <button type="button" data-value="cleaned">Cleaned up</button>
+                <button type="button" data-value="exact">Exact words</button>
+              </div>
+            </div>
+            <label class="toggle"><span><span class="toggle__label">Remove filler words</span><span class="toggle__hint">Um, uh, and words said twice</span></span>
+              <span class="switch"><input type="checkbox" data-option="fillers"><span class="switch__slider"></span></span></label>
+            <label class="toggle"><span><span class="toggle__label">Numbered lists</span><span class="toggle__hint">"First, second, third" becomes 1, 2, 3</span></span>
+              <span class="switch"><input type="checkbox" data-option="lists"><span class="switch__slider"></span></span></label>
+            <label class="toggle"><span><span class="toggle__label">Undo line</span><span class="toggle__hint">Undo and "Show my exact words" under the field</span></span>
+              <span class="switch"><input type="checkbox" data-option="note"><span class="switch__slider"></span></span></label>
+
+            <h3>For your users</h3>
+            <label class="toggle"><span><span class="toggle__label">Settings menu</span><span class="toggle__hint">A button beside the mic so people pick their own countdown, exact words, live preview and language</span></span>
+              <span class="switch"><input type="checkbox" data-option="menu"><span class="switch__slider"></span></span></label>
+          </div>
+
+          <div class="codecard">
+            <div class="codecard__header">
+              <span>Live code</span>
+              <button type="button" class="codecard__copy" id="btn-copy">Copy</button>
+            </div>
+            <pre><code id="live-code"></code></pre>
+          </div>
+        </div>
+      </div>
+
+      <p class="play-help">Press <b>Esc</b> to cancel the countdown or stop listening. Only one mic records at a time: while one is in use, the others on the page wait.</p>
+    </div>
+  </section>
+
+  <section class="gbf-section" id="install">
+    <div class="gbf-container">
+      <p class="gbf-eyebrow gbf-eyebrow--accent">Install</p>
+      <h2 class="gbf-section__title">Drop it in</h2>
+      <p class="gbf-section__lede">No build step, no framework. One stylesheet, one script, one attribute.</p>
+
+      <pre class="gbf-code"><code>&lt;link rel="stylesheet" href="path/to/chatterbox.css"&gt;
+&lt;script src="path/to/chatterbox.js"&gt;&lt;/script&gt;
+
+&lt;textarea name="story" data-chatterbox data-label="Say it out loud"&gt;&lt;/textarea&gt;</code></pre>
+
+      <p>Every option has a <code>data-</code> form (<code>data-max-seconds="60"</code>, <code>data-look="icon"</code>). Or mount it from JavaScript:</p>
+
+      <pre class="gbf-code"><code>const box = new Chatterbox('#story', { engine: 'browser', countdown: 3 });
+
+box.setOptions({ look: 'icon' });   // rebuilds with the new options
+box.start();                        // same as tapping the mic
+box.stop();
+box.destroy();</code></pre>
+
+      <p>Works on a <code>&lt;textarea&gt;</code> and on a Trix <code>&lt;trix-editor&gt;</code>, where spoken lists become real <code>&lt;ol&gt;</code> lists. A textarea with <code>maxlength</code> takes what fits and the note says so.</p>
+    </div>
+  </section>
+
+  <section class="gbf-section">
+    <div class="gbf-container">
+      <p class="gbf-eyebrow gbf-eyebrow--accent">Reference</p>
+      <h2 class="gbf-section__title">Options</h2>
+      <table class="gbf-table">
+        <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>engine</code></td><td><code>'auto'</code></td><td><code>'browser'</code>, <code>'demo'</code>, a name you registered, or an engine object. <code>'auto'</code> uses the browser's engine and leaves the field alone where there is none.</td></tr>
+          <tr><td><code>label</code></td><td><code>'Speak to Text'</code></td><td>Button text.</td></tr>
+          <tr><td><code>look</code></td><td><code>'pill'</code></td><td><code>'pill'</code> or <code>'icon'</code> (round, words only while listening).</td></tr>
+          <tr><td><code>size</code></td><td><code>'md'</code></td><td><code>'sm'</code>, <code>'md'</code>, <code>'lg'</code>.</td></tr>
+          <tr><td><code>position</code></td><td><code>'inside-left'</code></td><td><code>'inside-left'</code>, <code>'inside-right'</code>, <code>'below'</code>. Inside, the button sits as far in from the edge as the field's own text.</td></tr>
+          <tr><td><code>accent</code></td><td><code>null</code></td><td>Any CSS color. Or set <code>--chatterbox-accent</code> in your CSS.</td></tr>
+          <tr><td><code>attract</code></td><td><code>'both'</code></td><td>Idle animation: <code>'glow'</code>, <code>'rings'</code>, <code>'both'</code>, <code>'none'</code>. Off for reduced motion.</td></tr>
+          <tr><td><code>countdown</code></td><td><code>3</code></td><td>Seconds of 3, 2, 1 before listening. The engine already hears during it, so an early start loses nothing. <code>0</code> turns it off.</td></tr>
+          <tr><td><code>countdownStep</code></td><td><code>800</code></td><td>Milliseconds per number.</td></tr>
+          <tr><td><code>maxSeconds</code></td><td><code>180</code></td><td>Stops on its own after this long.</td></tr>
+          <tr><td><code>meter</code></td><td><code>true</code></td><td>Level bars while listening.</td></tr>
+          <tr><td><code>livePreview</code></td><td><code>false</code></td><td>Words appear under the field as they're heard.</td></tr>
+          <tr><td><code>insert</code></td><td><code>'cursor'</code></td><td><code>'cursor'</code> (end of the field if it was never clicked), <code>'end'</code>, <code>'replace'</code>.</td></tr>
+          <tr><td><code>output</code></td><td><code>'cleaned'</code></td><td><code>'cleaned'</code> or <code>'exact'</code>. The person can switch with the note's link either way.</td></tr>
+          <tr><td><code>fillers</code></td><td><code>true</code></td><td>Drops um, uh and words said twice.</td></tr>
+          <tr><td><code>lists</code></td><td><code>true</code></td><td>Counted points become a numbered list.</td></tr>
+          <tr><td><code>note</code></td><td><code>true</code></td><td>The line under the field with Undo and Show my exact words.</td></tr>
+          <tr><td><code>autoGrow</code></td><td><code>true</code></td><td>A textarea grows to fit what was said, up to 60% of the window.</td></tr>
+          <tr><td><code>tidy</code></td><td><code>null</code></td><td><code>async (text) =&gt; text</code>. Your own formatting pass, such as an AI call on your server. Falls back to the built-in clean-up after <code>tidyTimeout</code> (6000 ms).</td></tr>
+          <tr><td><code>menu</code></td><td><code>false</code></td><td>A settings button beside the mic. Choices are saved in <code>localStorage</code> under <code>storageKey</code>.</td></tr>
+          <tr><td><code>lang</code>, <code>languages</code></td><td>page language</td><td>Recognition language, and the list the menu offers.</td></tr>
+          <tr><td><code>strings</code></td><td><code>{}</code></td><td>Override any wording. See <code>Chatterbox.strings</code> for the keys.</td></tr>
+          <tr><td><code>onResult</code>, <code>onStateChange</code>, <code>onError</code></td><td><code>null</code></td><td>Callbacks. The field also fires <code>chatterbox:result</code>, <code>chatterbox:state</code> and <code>chatterbox:error</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="gbf-section" id="engines">
+    <div class="gbf-container">
+      <p class="gbf-eyebrow gbf-eyebrow--accent">Engines</p>
+      <h2 class="gbf-section__title">Bring any speech engine</h2>
+      <p class="gbf-section__lede">Chatterbox is the button, the countdown, the meter and the writing. The engine is whatever turns sound into words.</p>
+
+      <p><b>browser</b> uses the speech recognition built into Chrome, Edge and Safari. No key, no server. Chrome and Edge send the audio to Google and Safari to Apple, and it returns few punctuation marks, so lists and paragraphs come out better from a dedicated service. <b>demo</b> plays back a script, for demos and tests.</p>
+
+      <p>An engine is four functions. <code>start</code> runs as soon as the mic opens, before the countdown, so connect there and buffer what you hear:</p>
+
+      <pre class="gbf-code"><code>Chatterbox.registerEngine('my-service', (options) =&gt; ({
+  needsStream: true,          // Chatterbox opens the mic and hands you the MediaStream
+
+  async start({ stream, audioContext, lang, onPartial, onError }) {
+    // fetch a short-lived token from YOUR server, open a socket, start sending audio
+    // call onPartial(text) as words arrive; onError('network') if it drops
+  },
+
+  async stop() {
+    // flush, wait for the final words
+    return { raw: 'what they said', cleaned: 'optional cleaned version' };
+  },
+
+  cancel() { /* close everything */ },
+}));
+
+new Chatterbox('#story', { engine: 'my-service' });</code></pre>
+
+      <p>Never put a service's API key in the browser. Have your server mint a single-use token and return it to <code>start</code>.</p>
+    </div>
+  </section>
+  </main>
+
+  <footer class="gbf-footer">
+    <div class="gbf-container gbf-footer__row">
+      <span>&copy; <span id="current-year"></span> by <a href="https://morganjlopes.com">Morgan Lopes</a>. <a href="https://www.goboldlyforward.com">Go Boldly Forward!</a></span>
+      <span>v0.1.0 &middot; <a href="https://github.com/GoBoldlyForward/chatterbox">GitHub</a></span>
+    </div>
+  </footer>
+
+  <script src="chatterbox.js"></script>
+  <script>
+    document.getElementById('current-year').textContent = new Date().getFullYear();
+
+    (() => {
+      const root = document.documentElement;
+      const toggle = document.querySelector('.gbf-theme-toggle');
+      const icon = toggle.querySelector('.gbf-theme-toggle__icon');
+      const apply = (theme) => {
+        root.setAttribute('data-theme', theme);
+        icon.textContent = theme === 'dark' ? '☀' : '☾';
+        toggle.setAttribute('aria-pressed', String(theme === 'dark'));
+      };
+      apply(localStorage.getItem('gbf-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+      toggle.addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        apply(next);
+        localStorage.setItem('gbf-theme', next);
+      });
+    })();
+
+    /* Hero: the browser's engine where there is one, the script elsewhere. */
+    const hasBrowser = Chatterbox.supported('browser');
+    new Chatterbox('#hero-field', { engine: hasBrowser ? 'browser' : 'demo', label: 'Say it out loud' });
+    document.getElementById('hero-engine').textContent = hasBrowser
+      ? "Using your browser's built-in speech recognition."
+      : "This browser has no built-in speech recognition, so the mic plays a sample script.";
+    if (!hasBrowser) {
+      const browserButton = document.getElementById('engine-browser');
+      browserButton.disabled = true;
+      browserButton.title = 'Not available in this browser';
+    }
+
+    /* Playground */
+    const defaults = Chatterbox.defaults;
+    const settings = {
+      engine: 'demo', label: 'Speak to Text', look: 'pill', size: 'md', position: 'inside-left',
+      accent: '#188aec', attract: 'both', countdown: 3, maxSeconds: 180, meter: true, livePreview: false,
+      insert: 'cursor', output: 'cleaned', fillers: true, lists: true, note: true, menu: false,
+    };
+    const box = new Chatterbox('#play-field', settings);
+
+    const apply = () => { box.setOptions(settings); renderCode(); };
+
+    document.querySelectorAll('.seg[data-option]').forEach((group) => {
+      const key = group.dataset.option;
+      const buttons = group.querySelectorAll('button');
+      const mark = () => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === String(settings[key]))));
+      buttons.forEach((b) => b.addEventListener('click', () => { settings[key] = b.dataset.value; mark(); apply(); }));
+      mark();
+    });
+
+    document.querySelectorAll('input[type="checkbox"][data-option]').forEach((input) => {
+      const key = input.dataset.option;
+      input.checked = settings[key];
+      input.addEventListener('change', () => { settings[key] = input.checked; apply(); });
+    });
+
+    const labelInput = document.getElementById('ctrl-label');
+    labelInput.addEventListener('input', () => { settings.label = labelInput.value || 'Speak to Text'; apply(); });
+    document.querySelectorAll('#label-presets button').forEach((b) => b.addEventListener('click', () => {
+      labelInput.value = settings.label = b.textContent;
+      apply();
+    }));
+
+    const swatches = document.querySelectorAll('#ctrl-accent .swatch');
+    const markSwatch = () => swatches.forEach((s) => s.setAttribute('aria-pressed', String(s.dataset.color === settings.accent)));
+    swatches.forEach((s) => s.addEventListener('click', () => {
+      settings.accent = s.dataset.color;
+      document.getElementById('val-accent').textContent = s.dataset.color;
+      markSwatch();
+      apply();
+    }));
+    markSwatch();
+
+    const countdown = document.getElementById('ctrl-countdown');
+    countdown.addEventListener('input', () => {
+      settings.countdown = Number(countdown.value);
+      document.getElementById('val-countdown').textContent = settings.countdown ? settings.countdown + ' s' : 'off';
+      apply();
+    });
+    const maxSeconds = document.getElementById('ctrl-max');
+    maxSeconds.addEventListener('input', () => {
+      settings.maxSeconds = Number(maxSeconds.value);
+      document.getElementById('val-max').textContent = Math.floor(settings.maxSeconds / 60) + ':' + String(settings.maxSeconds % 60).padStart(2, '0');
+      apply();
+    });
+
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const literal = (v) => typeof v === 'string' ? `<span class="tk-str">'${esc(v)}'</span>`
+      : typeof v === 'number' ? `<span class="tk-num">${v}</span>` : `<span class="tk-bool">${v}</span>`;
+    function renderCode() {
+      const changed = Object.keys(settings).filter((k) => settings[k] !== defaults[k] && !(k === 'accent' && settings[k] === '#188aec'));
+      const width = Math.max(0, ...changed.map((k) => k.length)) + 1;
+      const lines = changed.map((k) => `  ${(k + ':').padEnd(width)} ${literal(settings[k])},`);
+      document.getElementById('live-code').innerHTML = lines.length
+        ? `new Chatterbox('#story', {\n${lines.join('\n')}\n});`
+        : `new Chatterbox('#story');`;
+    }
+    renderCode();
+
+    const copy = document.getElementById('btn-copy');
+    copy.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(document.getElementById('live-code').textContent);
+      copy.dataset.state = 'copied';
+      copy.textContent = 'Copied';
+      setTimeout(() => { delete copy.dataset.state; copy.textContent = 'Copy'; }, 1400);
+    });
+  </script>
+</body>
+</html>
